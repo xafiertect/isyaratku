@@ -6,6 +6,7 @@ import unittest
 
 import numpy as np
 
+from src.browser_live import build_browser_live_html
 from src.classifier import SignClassifier, predict_rule_based
 from src.dictionary import STARTER_GESTURES
 from src.landmarks import (
@@ -215,6 +216,13 @@ class TestTTSAndDictionary(unittest.TestCase):
 
     def test_dictionary_not_empty(self) -> None:
         self.assertGreaterEqual(len(STARTER_GESTURES), 10)
+
+    def test_browser_live_html_contains_mediapipe_and_config(self) -> None:
+        html = build_browser_live_html(debounce_seconds=1.5, min_confidence=0.75)
+        self.assertIn("HandLandmarker", html)
+        self.assertIn("getUserMedia", html)
+        self.assertIn('"debounceMs": 1500', html)
+        self.assertIn("id-ID", html)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ import numpy as np
 import streamlit as st
 import streamlit.components.v1 as components
 
+from src.browser_live import build_browser_live_html
 from src.classifier import DEFAULT_MODEL_PATH, SignClassifier
 from src.dictionary import STARTER_GESTURES
 from src.hand_tracker import HandTracker, draw_overlay_bgr
@@ -146,7 +147,12 @@ class LiveVideoEngine:
 
 
 def _get_rtc_configuration() -> dict:
-    """Konfigurasi STUN/TURN WebRTC. Mendukung override via st.secrets['rtc_ice_servers']."""
+    """Konfigurasi STUN/TURN WebRTC.
+
+    Mendukung:
+    1. `st.secrets["rtc_ice_servers"]` (daftar ICE server custom)
+    2. `st.secrets["metered_turn_url"]` (URL API Metered Open Relay, mis. https://<app>.metered.live/api/v1/turn/credentials?apiKey=...)
+    """
     default_ice = [
         {"urls": ["stun:stun.l.google.com:19302"]},
         {"urls": ["stun:stun1.l.google.com:19302"]},
@@ -154,6 +160,14 @@ def _get_rtc_configuration() -> dict:
     try:
         if "rtc_ice_servers" in st.secrets:
             return {"iceServers": list(st.secrets["rtc_ice_servers"])}
+        if "metered_turn_url" in st.secrets:
+            import json
+            import urllib.request
+
+            with urllib.request.urlopen(str(st.secrets["metered_turn_url"]), timeout=5) as resp:
+                ice_servers = json.loads(resp.read().decode("utf-8"))
+            if isinstance(ice_servers, list) and ice_servers:
+                return {"iceServers": ice_servers}
     except Exception:
         pass
     return {"iceServers": default_ice}
@@ -266,17 +280,40 @@ st.caption(
     "Arahkan tangan ke kamera untuk menerjemahkan gestur menjadi teks & suara bahasa Indonesia secara langsung."
 )
 
-tab_live, tab_snapshot, tab_dict, tab_train = st.tabs(
+tab_browser_live, tab_snapshot, tab_webrtc, tab_dict, tab_train = st.tabs(
     [
-        "🎥 Penerjemah Live (WebRTC)",
-        "📸 Mode Foto / Fallback",
+        "🎥 Penerjemah Live (Instan)",
+        "📸 Mode Foto / Model ML",
+        "📡 Live Server (WebRTC)",
         "📖 Kamus & Latihan",
         "🧠 Latih Model BISINDO",
     ]
 )
 
-# ================= TAB 1: LIVE WEBRTC =================
-with tab_live:
+# ================= TAB 1: LIVE BROWSER (CLIENT-SIDE MEDIAPIPE WASM) =================
+with tab_browser_live:
+    st.caption(
+        "Berjalan 100% di browser Anda via MediaPipe WebAssembly (25–30 FPS, tanpa butuh server STUN/TURN, privasi terjaga)."
+    )
+    components.html(
+        build_browser_live_html(
+            debounce_seconds=debounce_sec,
+            min_confidence=min_conf,
+            flip_horizontal=live_settings.flip_horizontal,
+            show_landmarks=live_settings.show_landmarks,
+            show_hud=live_settings.show_hud,
+        ),
+        height=640,
+        scrolling=True,
+    )
+
+# ================= TAB 3: LIVE SERVER (WEBRTC) =================
+with tab_webrtc:
+    st.info(
+        "Mode **Live Server (WebRTC)** memproses video di server Python (cocok untuk menjalankan model ML custom "
+        "`models/bisindo_model.joblib` secara live). Di Streamlit Cloud, mode ini memerlukan **TURN server** di "
+        "`Manage app → Settings → Secrets`; jika belum dikonfigurasi, gunakan tab **🎥 Penerjemah Live (Instan)**."
+    )
     col_cam, col_panel = st.columns([1.35, 1.0], gap="large")
 
     with col_cam:

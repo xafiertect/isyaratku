@@ -4,7 +4,9 @@
 
 **Aplikasi MVP Penerjemah Bahasa Isyarat Indonesia (BISINDO) ke Teks & Suara Berbasis Computer Vision dan Streamlit**
 
-### Real-Time Hand Landmark Tracking · Sentence Builder · Text-to-Speech (`id-ID`) · Custom ML Training Pipeline
+([https://isyaratku-2ejeavexpcfhwmoomfhj53.streamlit.app/](https://isyaratku-2ejeavexpcfhwmoomfhj53.streamlit.app/))
+
+### Client-Side MediaPipe WASM · Real-Time Hand Landmark Tracking · Sentence Builder · Text-to-Speech (`id-ID`)
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+" />
@@ -35,8 +37,8 @@ Aplikasi ini dirancang agar **langsung bisa dicoba tanpa setup dataset** melalui
 
 | Prioritas | Fitur | Deskripsi |
 | :--- | :--- | :--- |
-| **P0 (MVP)** | **Live Camera Translation (`streamlit-webrtc`)** | Deteksi gestur tangan *real-time* dari webcam browser dengan *overlay* 21 titik *hand landmarks* dan fallback peningkat cahaya rendah (*gamma correction*). |
-| **P0 (MVP)** | **Mode Foto / Fallback** | Alternatif `st.camera_input` dan unggah gambar jika jaringan kampus/kantor memblokir koneksi WebRTC. |
+| **P0 (MVP)** | **Penerjemah Live Instan (Client-Side WASM)** | Deteksi gestur tangan *real-time* (25–30 FPS) langsung di browser via **MediaPipe Tasks Vision (WebAssembly)**—langsung jalan di Streamlit Cloud **tanpa STUN/TURN** dan 100% privat. |
+| **P0 (MVP)** | **Mode Foto / Model ML & Live Server (WebRTC)** | Alternatif `st.camera_input`/unggah gambar serta `streamlit-webrtc` (mendukung TURN server) untuk menjalankan model ML Python (`models/bisindo_model.joblib`). |
 | **P0 (MVP)** | **Sentence Builder & Stabilizer** | *Thread-safe debounce* (default 1,2 detik) + *cooldown* anti-duplikat untuk merangkai huruf/kata menjadi kalimat utuh, dilengkapi tombol **Spasi**, **Hapus**, dan **Reset**. |
 | **P0 (MVP)** | **Text-to-Speech (TTS) Bahasa Indonesia** | Membacakan kalimat hasil terjemahan ke suara bahasa Indonesia menggunakan **Web Speech API** (`id-ID`, instan) atau fallback **`gTTS`** (MP3). |
 | **P1** | **Confidence & Latency HUD** | Menampilkan *Frame Per Second* (FPS), latensi inferensi (ms), skor keyakinan (%), dan *progress bar* stabilizer secara langsung. |
@@ -81,6 +83,7 @@ isyaratku/
 ├── .streamlit/
 │   └── config.toml                                         # Tema dark & konfigurasi server Streamlit
 ├── src/
+│   ├── browser_live.py                                     # Komponen Live Camera 100% client-side (MediaPipe WASM)
 │   ├── landmarks.py                                        # Normalisasi 126 fitur (2 tangan) & augmentasi data
 │   ├── hand_tracker.py                                     # Wrapper MediaPipe Tasks/Legacy + gamma low-light + HUD
 │   ├── classifier.py                                       # Classifier terpadu (Model ML & Rule-Based)
